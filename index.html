@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sala Virtual de Aprendizagem</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f0f0; padding: 20px; }
+    .container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; }
+    h2 { color: #333; }
+    .box { padding: 15px; border: 1px solid #ccc; border-radius: 8px; margin-top: 20px; }
+    input, select { padding: 8px; width: 100%; margin-top: 10px; }
+    button { padding: 10px 15px; margin-top: 10px; cursor: pointer; background: #007bff; border: none; color: white; border-radius: 5px; }
+    .question { margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Sala Virtual de Aprendizagem</h2>
+
+    <!-- Login -->
+    <div class="box" id="loginBox">
+      <h3>Login</h3>
+      <select id="role">
+        <option value="docente">Docente</option>
+        <option value="estudante">Estudante</option>
+      </select>
+      <input type="text" id="username" placeholder="Nome de usuário" />
+      <button onclick="login()">Entrar</button>
+    </div>
+
+    <!-- Área do Docente -->
+    <div class="box" id="docenteArea" style="display:none;">
+      <h3>Área do Docente</h3>
+      <h4>Criar Avaliação (Múltipla Escolha)</h4>
+
+      <div id="questions"></div>
+      <button onclick="addQuestion()">Adicionar Pergunta</button>
+      <button onclick="saveExam()">Salvar Avaliação</button>
+    </div>
+
+    <!-- Área do Estudante -->
+    <div class="box" id="estudanteArea" style="display:none;">
+      <h3>Área do Estudante</h3>
+      <div id="examArea"></div>
+      <button onclick="submitExam()">Enviar Respostas</button>
+      <h3 id="result"></h3>
+    </div>
+  </div>
+
+  <script>
+    let exam = [];
+
+    function login() {
+      const role = document.getElementById('role').value;
+      document.getElementById('loginBox').style.display = 'none';
+      if (role === 'docente') document.getElementById('docenteArea').style.display = 'block';
+      else loadExam();
+    }
+
+    function addQuestion() {
+      const container = document.getElementById('questions');
+      const index = exam.length;
+
+      const div = document.createElement('div');
+      div.className = 'question';
+      div.innerHTML = `
+        <input placeholder="Pergunta" id="q${index}"><br>
+        <input placeholder="Opção A" id="q${index}a"><br>
+        <input placeholder="Opção B" id="q${index}b"><br>
+        <input placeholder="Opção C" id="q${index}c"><br>
+        <select id="q${index}correct">
+          <option value="A">Resposta correta: A</option>
+          <option value="B">Resposta correta: B</option>
+          <option value="C">Resposta correta: C</option>
+        </select>
+      `;
+      container.appendChild(div);
+
+      exam.push({});
+    }
+
+    function saveExam() {
+      for (let i = 0; i < exam.length; i++) {
+        exam[i] = {
+          pergunta: document.getElementById(`q${i}`).value,
+          a: document.getElementById(`q${i}a`).value,
+          b: document.getElementById(`q${i}b`).value,
+          c: document.getElementById(`q${i}c`).value,
+          correta: document.getElementById(`q${i}correct`).value,
+        };
+      }
+      localStorage.setItem('avaliacao', JSON.stringify(exam));
+      alert('Avaliação salva com sucesso!');
+    }
+
+    function loadExam() {
+      const data = JSON.parse(localStorage.getItem('avaliacao') || '[]');
+      if (data.length === 0) {
+        document.getElementById('estudanteArea').innerHTML = '<p>Nenhuma avaliação disponível.</p>';
+        return;
+      }
+
+      exam = data;
+      document.getElementById('estudanteArea').style.display = 'block';
+      const examArea = document.getElementById('examArea');
+
+      data.forEach((q, i) => {
+        examArea.innerHTML += `
+          <p><b>${q.pergunta}</b></p>
+          <label><input type="radio" name="q${i}" value="A"> ${q.a}</label><br>
+          <label><input type="radio" name="q${i}" value="B"> ${q.b}</label><br>
+          <label><input type="radio" name="q${i}" value="C"> ${q.c}</label><br><br>
+        `;
+      });
+    }
+
+    function submitExam() {
+      let score = 0;
+      for (let i = 0; i < exam.length; i++) {
+        const answer = document.querySelector(`input[name='q${i}']:checked`);
+        if (answer && answer.value === exam[i].correta) score++;
+      }
+      document.getElementById('result').innerText = `Sua Nota Final: ${score} / ${exam.length}`;
+    }
+  </script>
+</body>
+</html>
